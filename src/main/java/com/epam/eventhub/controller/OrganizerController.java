@@ -2,6 +2,7 @@ package com.epam.eventhub.controller;
 
 import com.epam.eventhub.config.SessionAttributes;
 import com.epam.eventhub.dto.EventForm;
+import com.epam.eventhub.dto.SessionForm;
 import com.epam.eventhub.exception.BusinessRuleException;
 import com.epam.eventhub.model.Event;
 import com.epam.eventhub.service.CatalogService;
@@ -152,6 +153,25 @@ public class OrganizerController {
 
             return "organizer/event-form";
         }
+    }
+
+
+    @GetMapping("/organizer/events/{eventId}/sessions/add")
+    public String showAddSessionForm(
+            @PathVariable long eventId,
+            HttpSession session,
+            Model model
+    ) {
+        AuthenticatedUser user = (AuthenticatedUser)
+                session.getAttribute(SessionAttributes.CURRENT_USER);
+
+        Event event = eventService.requireOwner(eventId, user.getId());
+
+        model.addAttribute("event", event);
+        model.addAttribute("sessions", eventService.getSessions(eventId));
+        model.addAttribute("sessionForm", new SessionForm());
+
+        return "organizer/session-form";
     }
 
 
