@@ -174,6 +174,38 @@ public class OrganizerController {
         return "organizer/session-form";
     }
 
+    @PostMapping("/organizer/events/{eventId}/sessions/add")
+    public String addSession(
+            @PathVariable long eventId,
+            @Valid @ModelAttribute("sessionForm") SessionForm sessionForm,
+            BindingResult bindingResult,
+            HttpSession session,
+            Model model
+    ) {
+        AuthenticatedUser user = (AuthenticatedUser)
+                session.getAttribute(SessionAttributes.CURRENT_USER);
+
+        Event event = eventService.requireOwner(eventId, user.getId());
+
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("event", event);
+            model.addAttribute("sessions", eventService.getSessions(eventId));
+            return "organizer/session-form";
+        }
+
+        try {
+            eventService.addSession(eventId, sessionForm, user.getId());
+            return "redirect:/organizer/events/" + eventId + "/sessions/add";
+
+        } catch (BusinessRuleException e) {
+            model.addAttribute("event", event);
+            model.addAttribute("sessions", eventService.getSessions(eventId));
+            model.addAttribute("sessionError", e.getMessage());
+
+            return "organizer/session-form";
+        }
+    }
+
 
 
 
