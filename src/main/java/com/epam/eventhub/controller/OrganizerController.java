@@ -204,6 +204,20 @@ public class OrganizerController {
 
             return "organizer/session-form";
         }
+
+    }
+
+    @PostMapping("/organizer/events/{eventId}/publish")
+    public String publishEvent(
+            @PathVariable long eventId,
+            HttpSession session
+    ) {
+        AuthenticatedUser user = (AuthenticatedUser)
+                session.getAttribute(SessionAttributes.CURRENT_USER);
+
+        eventService.publish(eventId, user.getId());
+
+        return "redirect:/organizer/events";
     }
 
 
