@@ -5,6 +5,7 @@ import com.epam.eventhub.dto.EventForm;
 import com.epam.eventhub.dto.SessionForm;
 import com.epam.eventhub.exception.BusinessRuleException;
 import com.epam.eventhub.model.Event;
+import com.epam.eventhub.model.EventStatus;
 import com.epam.eventhub.service.CatalogService;
 import com.epam.eventhub.service.EventService;
 import com.epam.eventhub.service.RegistrationService;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class OrganizerController {
@@ -63,7 +65,8 @@ public class OrganizerController {
             @Valid @ModelAttribute("eventForm") EventForm eventForm,
             BindingResult bindingResult,
             HttpSession session,
-            Model model
+            Model model,
+            RedirectAttributes redirectAttributes
     ){
         AuthenticatedUser user = (AuthenticatedUser) session.getAttribute(SessionAttributes.CURRENT_USER);
 
@@ -74,31 +77,31 @@ public class OrganizerController {
             model.addAttribute("formAction","/organizer/events/create");
             return "organizer/event-form";
         }
+        // The event form only has slots for field errors, so business errors are shown on the events page.
         try {
-            eventService.create(eventForm, user.getId());
-            return "redirect:/organizer/events";
-
+            Event created = eventService.create(eventForm, user.getId());
+            redirectAttributes.addFlashAttribute("message",
+                    "Draft \"" + created.getTitle() + "\" created. Add a session before publishing it.");
         } catch (BusinessRuleException e) {
-
-            model.addAttribute("categories", catalogService.getCategories());
-            model.addAttribute("locations", catalogService.getLocations());
-            model.addAttribute("pageTitle", "Create Event");
-            model.addAttribute("formAction", "/organizer/events/create");
-            model.addAttribute("eventError", e.getMessage());
-
-            return "organizer/event-form";
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
+        return "redirect:/organizer/events";
     }
     @GetMapping("/organizer/events/{eventId}/edit")
     public String showEditEventForm(
             @PathVariable long eventId,
             HttpSession session,
-            Model model
+            Model model,
+            RedirectAttributes redirectAttributes
     ){
         AuthenticatedUser authenticatedUser = (AuthenticatedUser)
                 session.getAttribute(SessionAttributes.CURRENT_USER);
 
         Event event = eventService.requireOwner(eventId, authenticatedUser.getId());
+        if (event.getStatus() != EventStatus.DRAFT) {
+            redirectAttributes.addFlashAttribute("error", "Only draft events can be edited");
+            return "redirect:/organizer/events";
+        }
 
         EventForm eventForm = new EventForm();
         eventForm.setTitle(event.getTitle());
@@ -124,7 +127,8 @@ public class OrganizerController {
             @Valid @ModelAttribute("eventForm") EventForm eventForm,
             BindingResult bindingResult,
             HttpSession session,
-            Model model
+            Model model,
+            RedirectAttributes redirectAttributes
     ) {
         AuthenticatedUser user = (AuthenticatedUser)
                 session.getAttribute(SessionAttributes.CURRENT_USER);
@@ -141,18 +145,11 @@ public class OrganizerController {
 
         try {
             eventService.update(eventId, eventForm, user.getId());
-            return "redirect:/organizer/events";
-
+            redirectAttributes.addFlashAttribute("message", "Event updated.");
         } catch (BusinessRuleException e) {
-            model.addAttribute("categories", catalogService.getCategories());
-            model.addAttribute("locations", catalogService.getLocations());
-            model.addAttribute("pageTitle", "Edit Event");
-            model.addAttribute("formAction",
-                    "/organizer/events/" + eventId + "/edit");
-            model.addAttribute("eventError", e.getMessage());
-
-            return "organizer/event-form";
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
+        return "redirect:/organizer/events";
     }
 
 
@@ -200,7 +197,7 @@ public class OrganizerController {
         } catch (BusinessRuleException e) {
             model.addAttribute("event", event);
             model.addAttribute("sessions", eventService.getSessions(eventId));
-            model.addAttribute("sessionError", e.getMessage());
+            model.addAttribute("error", e.getMessage());
 
             return "organizer/session-form";
         }
@@ -210,15 +207,56 @@ public class OrganizerController {
     @PostMapping("/organizer/events/{eventId}/publish")
     public String publishEvent(
             @PathVariable long eventId,
-            HttpSession session
+            HttpSession session,
+            RedirectAttributes redirectAttributes
     ) {
         AuthenticatedUser user = (AuthenticatedUser)
                 session.getAttribute(SessionAttributes.CURRENT_USER);
-
-        eventService.publish(eventId, user.getId());
-
+        try {
+            eventService.publish(eventId, user.getId());
+            redirectAttributes.addFlashAttribute("message", "Event published.");
+        } catch (BusinessRuleException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/organizer/events";
     }
+
+    @PostMapping("/organizer/events/{eventId}/cancel")
+    public String cancelEvent(
+            @PathVariable long eventId,
+            HttpSession session,
+            RedirectAttributes redirectAttributes
+    ){
+        AuthenticatedUser user = (AuthenticatedUser)
+                session.getAttribute(SessionAttributes.CURRENT_USER);
+        try {
+            eventService.cancel(eventId, user.getId());
+            redirectAttributes.addFlashAttribute("message", "Event cancelled. Its active registrations were cancelled too.");
+        } catch (BusinessRuleException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/organizer/events";
+    }
+
+    @GetMapping("/organizer/sessions/{sessionId}/participants")
+    public String showSessionParticipants(
+            @PathVariable long sessionId,
+            HttpSession session,
+            Model model) {
+
+        AuthenticatedUser user = (AuthenticatedUser)
+                session.getAttribute(SessionAttributes.CURRENT_USER);
+
+        eventService.requireSessionOwner(sessionId, user.getId());
+
+        model.addAttribute("sessionId", sessionId);
+        model.addAttribute("registrations",
+                registrationService.findActiveForSession(sessionId));
+
+        return "organizer/participants";
+    }
+
+
 
 
 

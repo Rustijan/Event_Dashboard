@@ -1,8 +1,9 @@
 package com.epam.eventhub.repository.jdbc;
 
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
+import com.epam.eventhub.exception.DataAccessException;
 import com.epam.eventhub.model.Category;
 import com.epam.eventhub.repository.CategoryRepository;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -14,9 +15,9 @@ import java.util.List;
 import java.util.ArrayList;
 @Repository
 public class JdbcCategoryRepository implements CategoryRepository {
-    private DataSource dataSource;
+    private final DataSource dataSource;
     public JdbcCategoryRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+        this.dataSource = new TransactionAwareDataSourceProxy(dataSource);
     }
 
     @Override
@@ -38,7 +39,7 @@ public class JdbcCategoryRepository implements CategoryRepository {
                 }
             }
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Failed to retrieve categories", e);
+            throw new DataAccessException("Failed to retrieve categories", e);
         }
 
     }

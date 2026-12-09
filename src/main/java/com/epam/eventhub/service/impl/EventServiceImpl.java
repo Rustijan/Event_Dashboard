@@ -6,13 +6,16 @@ import com.epam.eventhub.dto.EventSearchCriteria;
 import com.epam.eventhub.dto.SessionForm;
 import com.epam.eventhub.exception.AccessDeniedException;
 import com.epam.eventhub.exception.BusinessRuleException;
-import com.epam.eventhub.exception.NotFoundException;
+import com.epam.eventhub.exception.EntityNotFoundException;
 import com.epam.eventhub.model.Event;
 import com.epam.eventhub.model.EventSession;
 import com.epam.eventhub.model.EventStatus;
+import com.epam.eventhub.model.Role;
+import com.epam.eventhub.model.User;
 import com.epam.eventhub.repository.EventRepository;
 import com.epam.eventhub.repository.EventSessionRepository;
 import com.epam.eventhub.repository.RegistrationRepository;
+import com.epam.eventhub.repository.UserRepository;
 import com.epam.eventhub.service.EventService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +28,7 @@ public class EventServiceImpl implements EventService {
     private final EventRepository eventRepository;
     private final EventSessionRepository eventSessionRepository;
     private final RegistrationRepository registrationRepository;
+    private final UserRepository userRepository;
     private final Clock clock;
 
 
@@ -32,10 +36,12 @@ public class EventServiceImpl implements EventService {
     public EventServiceImpl(EventRepository eventRepository,
                             EventSessionRepository eventSessionRepository,
                             RegistrationRepository registrationRepository,
+                            UserRepository userRepository,
                             Clock clock) {
         this.eventRepository = eventRepository;
         this.eventSessionRepository = eventSessionRepository;
         this.registrationRepository = registrationRepository;
+        this.userRepository = userRepository;
         this.clock = clock;
     }
     @Override
@@ -46,7 +52,7 @@ public class EventServiceImpl implements EventService {
     public Event getById(long eventId){
         return eventRepository.findById(eventId)
                 .orElseThrow(
-                        () -> new NotFoundException("Event not found")
+                        () -> new EntityNotFoundException("Event not found")
                 );
     }
     @Override
@@ -67,7 +73,7 @@ public class EventServiceImpl implements EventService {
     public EventSession requireSessionOwner(long sessionId, long organizerId){
         EventSession eventSession = eventSessionRepository.findById(sessionId)
                 .orElseThrow(
-                        () -> new NotFoundException("Session not found")
+                        () -> new EntityNotFoundException("Session not found")
                 );
         Event event = requireOwner(eventSession.getEventId(), organizerId);
         return eventSession;
@@ -82,6 +88,11 @@ public class EventServiceImpl implements EventService {
         if (form == null) {
             throw new IllegalArgumentException("Event form is required");
         }
+        User organizer = userRepository.findById(organizerId)
+                .orElseThrow(() -> new EntityNotFoundException("Organizer not found"));
+        if (organizer.getRole() != Role.ORGANIZER) {
+            throw new AccessDeniedException("Only organizers can create events");
+        }
         return eventRepository.save(form, organizerId);
     }
     @Override
@@ -90,6 +101,9 @@ public class EventServiceImpl implements EventService {
             throw new IllegalArgumentException("Event form is required");
         }
         Event event = requireOwner(eventId, organizerId);
+        if (event.getStatus() != EventStatus.DRAFT) {
+            throw new BusinessRuleException("Only draft events can be edited");
+        }
         eventRepository.update(eventId, form);
     }
     @Override

@@ -1,14 +1,19 @@
 package com.epam.eventhub.service;
 
 import com.epam.eventhub.dto.SessionForm;
+import com.epam.eventhub.dto.EventForm;
+import com.epam.eventhub.exception.AccessDeniedException;
 import com.epam.eventhub.exception.BusinessRuleException;
 import com.epam.eventhub.model.Category;
 import com.epam.eventhub.model.Event;
 import com.epam.eventhub.model.EventStatus;
 import com.epam.eventhub.model.Location;
+import com.epam.eventhub.model.Role;
+import com.epam.eventhub.model.User;
 import com.epam.eventhub.repository.EventRepository;
 import com.epam.eventhub.repository.EventSessionRepository;
 import com.epam.eventhub.repository.RegistrationRepository;
+import com.epam.eventhub.repository.UserRepository;
 import com.epam.eventhub.service.impl.EventServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +35,7 @@ class EventServiceTest {
     private EventRepository eventRepository;
     private EventSessionRepository sessionRepository;
     private RegistrationRepository registrationRepository;
+    private UserRepository userRepository;
     private EventService service;
 
     @BeforeEach
@@ -37,8 +43,10 @@ class EventServiceTest {
         eventRepository = mock(EventRepository.class);
         sessionRepository = mock(EventSessionRepository.class);
         registrationRepository = mock(RegistrationRepository.class);
+        userRepository = mock(UserRepository.class);
         Clock clock = Clock.fixed(Instant.parse("2030-01-10T10:00:00Z"), ZoneOffset.UTC);
-        service = new EventServiceImpl(eventRepository, sessionRepository, registrationRepository, clock);
+        service = new EventServiceImpl(eventRepository, sessionRepository, registrationRepository,
+                userRepository, clock);
     }
 
     @Test
@@ -75,6 +83,17 @@ class EventServiceTest {
 
         verify(eventRepository).updateStatus(1L, EventStatus.CANCELLED);
         verify(registrationRepository).cancelActiveByEventId(1L);
+    }
+
+    @Test
+    void participantCannotCreateEvent() {
+        when(userRepository.findById(20L)).thenReturn(Optional.of(
+                new User(20L, "Participant", "p@test.local", "hash", Role.PARTICIPANT)));
+        EventForm form = new EventForm("Java evening", "A sufficiently long event description", 1L, 1L);
+
+        assertThrows(AccessDeniedException.class, () -> service.create(form, 20L));
+
+        verify(eventRepository, never()).save(form, 20L);
     }
 
     private Event event(EventStatus status, long organizerId, int locationCapacity) {

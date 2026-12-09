@@ -1,5 +1,8 @@
 package com.epam.eventhub.util;
 
+import com.epam.eventhub.exception.PasswordEncodingException;
+import org.springframework.stereotype.Component;
+
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;
@@ -7,7 +10,8 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-public class Pbkbf2PasswordEncoder implements PasswordEncoder{
+@Component
+public class Pbkdf2PasswordEncoder implements PasswordEncoder {
     private static final int SALT_LENGTH = 16;
     private static final int ITERATIONS = 600_000;
     private static final int KEY_LENGTH = 256;
@@ -70,7 +74,7 @@ public class Pbkbf2PasswordEncoder implements PasswordEncoder{
     private byte[] hashPassword(String password, byte[] salt, int iterations){
 
         if(password==null){
-            throw new IllegalArgumentException("Password cannot be null");
+            throw new PasswordEncodingException("Password cannot be null");
         }
         PBEKeySpec spec = new PBEKeySpec(
                 password.toCharArray(),
@@ -85,7 +89,7 @@ public class Pbkbf2PasswordEncoder implements PasswordEncoder{
             return factory.generateSecret(spec).getEncoded();
 
         }catch(GeneralSecurityException e){
-            throw new IllegalStateException("Could not hash password", e);
+            throw new PasswordEncodingException("Could not hash password", e);
         }finally{
             spec.clearPassword();
         }

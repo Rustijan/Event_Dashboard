@@ -1,9 +1,10 @@
 package com.epam.eventhub.repository.jdbc;
 
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
+import com.epam.eventhub.exception.DataAccessException;
 import com.epam.eventhub.dto.SessionForm;
 import com.epam.eventhub.model.EventSession;
 import com.epam.eventhub.repository.EventSessionRepository;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -17,7 +18,7 @@ public class JdbcEventSessionRepository implements EventSessionRepository {
     private final DataSource dataSource;
 
     public JdbcEventSessionRepository(DataSource dataSource){
-        this.dataSource = dataSource;
+        this.dataSource = new TransactionAwareDataSourceProxy(dataSource);
     }
 
     @Override
@@ -26,10 +27,10 @@ public class JdbcEventSessionRepository implements EventSessionRepository {
                 SELECT s.id, s.event_id, s.starts_at , ends_at, capacity,
                     (SELECT  COUNT(*)
                      FROM registrations AS r
-                      WHERE s.id = r.id 
+                      WHERE r.session_id = s.id 
                       AND r.status = 'ACTIVE') AS activeRegistrations
                 FROM event_sessions AS s 
-                WHERE s.id = ?; 
+                WHERE s.id = ?
                             
                             
                 """;
@@ -51,7 +52,7 @@ public class JdbcEventSessionRepository implements EventSessionRepository {
             }
 
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Failed to find a session with ID" + id, e);
+            throw new DataAccessException("Failed to find a session with ID" + id, e);
         }
     }
 
@@ -61,7 +62,7 @@ public class JdbcEventSessionRepository implements EventSessionRepository {
                 SELECT s.id, s.event_id, s.starts_at , ends_at, capacity,
                     (SELECT  COUNT(*)
                      FROM registrations AS r
-                      WHERE s.id = r.id 
+                      WHERE r.session_id = s.id 
                          AND r.status = 'ACTIVE') AS activeRegistrations
                 FROM event_sessions AS s 
                 WHERE s.event_id = ?
@@ -86,7 +87,7 @@ public class JdbcEventSessionRepository implements EventSessionRepository {
 
             }
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Failed to find a session with Event_ID" + eventId, e);
+            throw new DataAccessException("Failed to find a session with Event_ID" + eventId, e);
         }
     }
 
@@ -121,9 +122,23 @@ public class JdbcEventSessionRepository implements EventSessionRepository {
             throw new SQLException("No generated session ID returned");
 
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Failed to save session with Event_ID" + eventId, e);
+            throw new DataAccessException("Failed to save session with Event_ID" + eventId, e);
         }
 
 
+    }
+
+    @Override
+    public void lockForRegistration(long sessionId){
+        String sql = "SELECT id FROM event_sessions WHERE id = ? FOR UPDATE";
+        try(Connection connection = dataSource.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+            statement.setLong(1, sessionId);
+            try(ResultSet resultSet = statement.executeQuery()){
+                resultSet.next();
+            }
+        }catch(SQLException e){
+            throw new DataAccessException("Failed to lock session " + sessionId, e);
+        }
     }
 }

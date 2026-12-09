@@ -10,4 +10,7 @@ public interface EventSessionRepository {
     Optional<EventSession> findById(long id);
     List<EventSession> findByEventId(long eventId);
     EventSession save(long eventId, SessionForm form);
+
+    /** Locks the session row until the current transaction ends. Must be called inside a transaction. */
+    void lockForRegistration(long sessionId);
 }

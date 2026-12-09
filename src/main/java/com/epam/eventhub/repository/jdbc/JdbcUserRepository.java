@@ -1,10 +1,10 @@
 package com.epam.eventhub.repository.jdbc;
 
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 import com.epam.eventhub.exception.DataAccessException;
 import com.epam.eventhub.model.Role;
 import com.epam.eventhub.model.User;
 import com.epam.eventhub.repository.UserRepository;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -15,7 +15,7 @@ public class JdbcUserRepository implements UserRepository {
 
     private final DataSource dataSource;
     public JdbcUserRepository(DataSource dataSource){
-        this.dataSource = dataSource;
+        this.dataSource = new TransactionAwareDataSourceProxy(dataSource);
     }
     @Override
     public Optional<User> findById(long id){
@@ -44,7 +44,7 @@ public class JdbcUserRepository implements UserRepository {
 
 
         }catch(SQLException exception){
-            throw new DataAccessResourceFailureException("Can't find User with id " + id, exception);
+            throw new DataAccessException("Can't find User with id " + id, exception);
         }
     }
 
@@ -74,7 +74,7 @@ public class JdbcUserRepository implements UserRepository {
 
             }
         }catch(SQLException exception){
-            throw new DataAccessResourceFailureException("Can't find User with email " + email, exception);
+            throw new DataAccessException("Can't find User with email " + email, exception);
         }
 
 
@@ -98,7 +98,7 @@ public class JdbcUserRepository implements UserRepository {
                 }
             }
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Failed to check user email", e);
+            throw new DataAccessException("Failed to check user email", e);
         }
     }
 
@@ -109,17 +109,16 @@ public class JdbcUserRepository implements UserRepository {
         }
 
         String sql = """
-                INSERT INTO users (id, full_name, email, password_hash, role)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO users (full_name, email, password_hash, role)
+                VALUES (?, ?, ?, ?)
                 """;
 
         try(Connection connection = dataSource.getConnection()){
             try(PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)){
-                statement.setLong(1, user.getId());
-                statement.setString(2, user.getFullName());
-                statement.setString(3, user.getEmail());
-                statement.setString(4, user.getPasswordHash());
-                statement.setObject(5, user.getRole());
+                statement.setString(1, user.getFullName());
+                statement.setString(2, user.getEmail());
+                statement.setString(3, user.getPasswordHash());
+                statement.setString(4, user.getRole().name());
                 statement.executeUpdate();
 
                 try(ResultSet resultSet  = statement.getGeneratedKeys()){
@@ -132,7 +131,7 @@ public class JdbcUserRepository implements UserRepository {
             }
 
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Failed to save user ", e);
+            throw new DataAccessException("Failed to save user ", e);
         }
 
 

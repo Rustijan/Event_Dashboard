@@ -2,6 +2,7 @@ package com.epam.eventhub.filter;
 
 
 import com.epam.eventhub.config.SessionAttributes;
+import com.epam.eventhub.model.Role;
 import com.epam.eventhub.session.AuthenticatedUser;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -39,12 +40,26 @@ public class AuthenticationFilter extends OncePerRequestFilter {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
+        Role requiredRole = requiredRole(path);
+        if(currentUser.getRole() != requiredRole){
+            response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                    "This page is only available to " + requiredRole.name().toLowerCase() + "s");
+            return;
+        }
         filterChain.doFilter(request,response);
     }
     private boolean isProtectedPath(String path){
-        return path.startsWith("/organizer/")
-                || path.equals("/profile/registrations")
+        return isOrganizerPath(path) || isParticipantPath(path);
+    }
+    private boolean isOrganizerPath(String path){
+        return path.startsWith("/organizer/");
+    }
+    private boolean isParticipantPath(String path){
+        return path.equals("/profile/registrations")
                 || path.matches("/sessions/\\d+/register")
                 || path.matches("/registrations/\\d+/cancel");
+    }
+    private Role requiredRole(String path){
+        return isOrganizerPath(path) ? Role.ORGANIZER : Role.PARTICIPANT;
     }
 }

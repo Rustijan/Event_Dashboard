@@ -1,9 +1,10 @@
 package com.epam.eventhub.repository.jdbc;
 
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
+import com.epam.eventhub.exception.DataAccessException;
 import com.epam.eventhub.model.Registration;
 import com.epam.eventhub.model.RegistrationStatus;
 import com.epam.eventhub.repository.RegistrationRepository;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -15,7 +16,7 @@ import java.util.ArrayList;
 public class JdbcRegistrationRepository implements RegistrationRepository {
     private final DataSource dataSource;
     public JdbcRegistrationRepository(DataSource dataSource){
-        this.dataSource = dataSource;
+        this.dataSource = new TransactionAwareDataSourceProxy(dataSource);
     }
 
     private static final String BASE = """
@@ -65,7 +66,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
             }
 
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Can't find registration with id " + id, e);
+            throw new DataAccessException("Can't find registration with id " + id, e);
         }
 
     }
@@ -85,7 +86,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
                 return Optional.empty();
             }
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Can't find registration with session id " +
+            throw new DataAccessException("Can't find registration with session id " +
                     sessionId + " and participant " + participantId, e);
         }
     }
@@ -105,7 +106,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
                 return rs.getInt(1);
             }
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Can't count active registrations with session id " + sessionId, e);
+            throw new DataAccessException("Can't count active registrations with session id " + sessionId, e);
         }
     }
 
@@ -137,7 +138,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
             }
 
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Can't create registration with id " + sessionId, e);
+            throw new DataAccessException("Can't create registration with id " + sessionId, e);
         }
         return findById(generatedId).orElseThrow(
                 () -> new IllegalArgumentException("No registration with id " + generatedId)
@@ -159,7 +160,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
 
             statement.executeUpdate();
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Can't reactivate registration with id "
+            throw new DataAccessException("Can't reactivate registration with id "
                     + registrationId, e);
         }
 
@@ -179,7 +180,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
             statement.executeUpdate();
 
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Can't cancel registration with id "
+            throw new DataAccessException("Can't cancel registration with id "
                     + registrationId, e);
         }
     }
@@ -201,7 +202,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
             statement.executeUpdate();
 
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Can't cancel registration for event " + eventId, e);
+            throw new DataAccessException("Can't cancel registration for event " + eventId, e);
         }
     }
     @Override
@@ -219,7 +220,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
                 return registrations;
             }
             }catch(SQLException e){
-                throw new DataAccessResourceFailureException("Can't find registrations with id " + participantId, e);
+                throw new DataAccessException("Can't find registrations with id " + participantId, e);
         }
     }
     @Override
@@ -236,7 +237,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
                 return registrations;
             }
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Can't find registrations with id " + sessionId, e);
+            throw new DataAccessException("Can't find registrations with id " + sessionId, e);
         }
 
     }

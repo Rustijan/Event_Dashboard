@@ -9,7 +9,6 @@ import com.epam.eventhub.repository.UserRepository;
 import com.epam.eventhub.service.AuthService;
 import com.epam.eventhub.session.AuthenticatedUser;
 import com.epam.eventhub.util.PasswordEncoder;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.Locale;
@@ -50,7 +49,7 @@ public class AuthServiceImpl implements AuthService {
         }
         String normalizedEmail = registrationForm.getEmail().trim().toLowerCase(Locale.ROOT);
         if(userRepository.existsByEmail(normalizedEmail)){
-            throw new AuthenticationException("Email already exists");
+            throw new BusinessRuleException("Email is already registered");
         }
 
         String passwordHash = passwordEncoder.encode(registrationForm.getPassword());
@@ -65,7 +64,7 @@ public class AuthServiceImpl implements AuthService {
         try{
             User savedUser = userRepository.save(user);
             if(savedUser == null || savedUser.getId() ==null){
-                throw new AuthenticationException("User repository did not return a saved user with an ID");
+                throw new IllegalStateException("User repository did not return a saved user with an ID");
             }
             return new AuthenticatedUser(
                     savedUser.getId(),
@@ -74,12 +73,11 @@ public class AuthServiceImpl implements AuthService {
                     savedUser.getRole()
             );
         }catch(DataAccessException exception){
+            // Another request registered the same email between existsByEmail and save.
             if(isDuplicateEmail(exception)){
-                throw new BusinessRuleException("Email is already registered");
+                throw new BusinessRuleException("Email is already registered", exception);
             }
             throw exception;
-        }catch(DataIntegrityViolationException exception){
-            throw new BusinessRuleException("Email is already registered");
         }
     }
     private boolean isDuplicateEmail(DataAccessException exception){

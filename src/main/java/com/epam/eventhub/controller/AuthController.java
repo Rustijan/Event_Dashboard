@@ -4,6 +4,7 @@ package com.epam.eventhub.controller;
 import com.epam.eventhub.config.SessionAttributes;
 import com.epam.eventhub.dto.LoginForm;
 import com.epam.eventhub.dto.RegistrationForm;
+import com.epam.eventhub.exception.AuthenticationException;
 import com.epam.eventhub.exception.BusinessRuleException;
 import com.epam.eventhub.model.Role;
 import com.epam.eventhub.service.AuthService;
@@ -43,16 +44,17 @@ public class AuthController {
             @Valid @ModelAttribute("registrationForm")
             RegistrationForm registrationForm,
             BindingResult bindingResult,
-            Model model
-
+            Model model,
+            HttpSession session
     ){
         if(bindingResult.hasErrors()){
             model.addAttribute("roles", Role.values());
             return "auth/register";
         }
         try{
-            authService.register(registrationForm);
-            return "redirect:/login";
+            AuthenticatedUser registeredUser = authService.register(registrationForm);
+            session.setAttribute(SessionAttributes.CURRENT_USER, registeredUser);
+            return "redirect:/events";
         }catch(BusinessRuleException e){
             model.addAttribute("roles", Role.values());
             model.addAttribute("registrationError", e.getMessage());
@@ -86,7 +88,7 @@ public class AuthController {
                     authenticatedUser
             );
             return "redirect:/events";
-        }catch(BusinessRuleException e){
+        }catch(AuthenticationException e){
             model.addAttribute("loginError", e.getMessage());
             return "auth/login";
         }

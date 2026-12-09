@@ -1,5 +1,8 @@
 package com.epam.eventhub.repository.jdbc;
 
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
+import com.epam.eventhub.exception.DataAccessException;
+import com.epam.eventhub.exception.EntityNotFoundException;
 import com.epam.eventhub.dto.EventForm;
 import com.epam.eventhub.dto.EventSearchCriteria;
 import com.epam.eventhub.model.Category;
@@ -7,7 +10,6 @@ import com.epam.eventhub.model.Event;
 import com.epam.eventhub.model.EventStatus;
 import com.epam.eventhub.model.Location;
 import com.epam.eventhub.repository.EventRepository;
-import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -20,7 +22,7 @@ import java.util.ArrayList;
 public class JdbcEventRepository implements EventRepository {
     private final DataSource dataSource;
     public JdbcEventRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+        this.dataSource = new TransactionAwareDataSourceProxy(dataSource);
     }
     private String baseSelect(){
         return """
@@ -85,11 +87,7 @@ public class JdbcEventRepository implements EventRepository {
                 }
             }
         }catch(SQLException e){
-            throw new UncategorizedSQLException(
-                    "Find event by ID",
-                    sql,
-                    e
-            );
+            throw new DataAccessException("Find event by ID", e);
         }
     }
 
@@ -108,11 +106,7 @@ public class JdbcEventRepository implements EventRepository {
                 }
             }
         }catch(SQLException e){
-            throw new UncategorizedSQLException(
-                    "Find event by ID",
-                    sql,
-                    e
-            );
+            throw new DataAccessException("Find event by ID", e);
         }
     }
 
@@ -121,7 +115,7 @@ public class JdbcEventRepository implements EventRepository {
         StringBuilder sql = new StringBuilder(baseSelect());
         sql.append(" WHERE e.status = ?");
         List<Object> parameters = new ArrayList<>();
-        parameters.add(EventStatus.PUBLISHED);
+        parameters.add(EventStatus.PUBLISHED.name());
 
         if(criteria != null){
             String query = criteria.getQuery();
@@ -170,11 +164,7 @@ public class JdbcEventRepository implements EventRepository {
             }
             return events;
         }catch(SQLException e){
-            throw new UncategorizedSQLException(
-                    "Find published events",
-                    sql.toString(),
-                    e
-            );
+            throw new DataAccessException("Find published events", e);
         }
 
     }
@@ -214,7 +204,7 @@ public class JdbcEventRepository implements EventRepository {
 
 
         }catch(SQLException e){
-            throw new UncategorizedSQLException("Save event failed" , sql, e);
+            throw new DataAccessException("Save event failed", e);
         }
 
     }
@@ -241,12 +231,12 @@ public class JdbcEventRepository implements EventRepository {
 
             int updated = statement.executeUpdate();
             if(updated != 1){
-                throw new IllegalArgumentException("Event not found: " + eventId);
+                throw new EntityNotFoundException("Event not found: " + eventId);
             }
 
 
         }catch(SQLException e){
-            throw new UncategorizedSQLException("Update event failed" , sql, e);
+            throw new DataAccessException("Update event failed", e);
         }
 
 
@@ -271,10 +261,10 @@ public class JdbcEventRepository implements EventRepository {
 
             int rowsUpdated = statement.executeUpdate();
             if(rowsUpdated != 1){
-                throw new IllegalArgumentException("Event not found: " + eventId);
+                throw new EntityNotFoundException("Event not found: " + eventId);
             }
         }catch(SQLException e){
-            throw new UncategorizedSQLException("Update event status failed" , sql, e);
+            throw new DataAccessException("Update event status failed", e);
         }
     }
 

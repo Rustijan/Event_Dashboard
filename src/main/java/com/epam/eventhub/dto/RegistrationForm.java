@@ -35,13 +35,14 @@ public class RegistrationForm {
         return fullName;
     }
     public void setFullName(String fullName) {
-        this.fullName = fullName;
+        this.fullName = fullName == null ? null : fullName.trim();
     }
     public String getEmail() {
         return email;
     }
     public void setEmail(String email) {
-        this.email = email;
+        // Trim before @Email validation so "  user@example.com " is accepted.
+        this.email = email == null ? null : email.trim();
     }
     public String getPassword() {
         return password;

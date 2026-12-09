@@ -23,7 +23,8 @@ public class LoginForm {
         return email;
     }
     public void setEmail(String email) {
-        this.email = email;
+        // Trim before @Email validation so "  user@example.com " is accepted.
+        this.email = email == null ? null : email.trim();
     }
     public String getPassword() {
         return password;

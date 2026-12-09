@@ -2,6 +2,7 @@ package com.epam.eventhub.service.impl;
 
 import com.epam.eventhub.exception.AccessDeniedException;
 import com.epam.eventhub.exception.BusinessRuleException;
+import com.epam.eventhub.exception.EntityNotFoundException;
 import com.epam.eventhub.model.*;
 import com.epam.eventhub.repository.EventRepository;
 import com.epam.eventhub.repository.EventSessionRepository;
@@ -40,21 +41,24 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Override
     @Transactional
     public long register(long sessionId, long participantId){
+        // Hold the session row until commit so concurrent registrations for the same session run one
+        // after another: the capacity check below then always sees the other request's registration.
+        eventSessionRepository.lockForRegistration(sessionId);
         EventSession session = eventSessionRepository.findById(sessionId)
                 .orElseThrow(
-                        ()->new IllegalArgumentException("Session not found")
+                        ()->new EntityNotFoundException("Session not found")
                 );
 
         Event event = eventRepository.findById(session.getEventId())
                 .orElseThrow(
-                        () -> new IllegalArgumentException("Event not found")
+                        () -> new EntityNotFoundException("Event not found")
                 );
         var participant = userRepository.findById(participantId)
                 .orElseThrow(
-                        () -> new IllegalArgumentException("Participant not found")
+                        () -> new EntityNotFoundException("Participant not found")
                 );
         if(participant.getRole() != Role.PARTICIPANT){
-            throw new BusinessRuleException("Only participants allowed to register");
+            throw new AccessDeniedException("Only participants can register for sessions");
         }
         if(event.getStatus() != EventStatus.PUBLISHED){
             throw new BusinessRuleException("Only published events accept registrations");
@@ -88,18 +92,18 @@ public class RegistrationServiceImpl implements RegistrationService {
     public void cancel(long registrationId, long participantId){
         Registration registration = registrationRepository.findById(registrationId)
                 .orElseThrow(
-                        () -> new IllegalArgumentException("Registration not found")
+                        () -> new EntityNotFoundException("Registration not found")
                 );
         if(registration.getParticipantId() != participantId){
             throw new AccessDeniedException("You can't cancel someone else registration");
         }
-        if(registration.getStatus() != RegistrationStatus.ACTIVE){
-            throw new IllegalArgumentException("Registration has already been cancelled");
+        if(registration.getStatus() == RegistrationStatus.CANCELLED){
+            return; // already cancelled: repeating the cancellation changes nothing
         }
         EventSession session = eventSessionRepository
                 .findById(registration.getSessionId())
                 .orElseThrow(
-                        () -> new IllegalArgumentException("Session not found")
+                        () -> new EntityNotFoundException("Session not found")
                 );
         if(!session.getStartsAt().isAfter(LocalDateTime.now(clock))){
             throw new BusinessRuleException("Can't cancel the session that has already been started");

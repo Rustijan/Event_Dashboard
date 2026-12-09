@@ -1,8 +1,9 @@
 package com.epam.eventhub.repository.jdbc;
 
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
+import com.epam.eventhub.exception.DataAccessException;
 import com.epam.eventhub.model.Location;
 import com.epam.eventhub.repository.LocationRepository;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -15,9 +16,9 @@ import java.util.ArrayList;
 
 @Repository
 public class JdbcLocationRepository implements LocationRepository {
-    DataSource  dataSource;
+    private final DataSource dataSource;
     public JdbcLocationRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+        this.dataSource = new TransactionAwareDataSourceProxy(dataSource);
     }
 
     @Override
@@ -42,7 +43,7 @@ public class JdbcLocationRepository implements LocationRepository {
             }
             return list;
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Failed to retrieve locations", e);
+            throw new DataAccessException("Failed to retrieve locations", e);
         }
 
     }
@@ -63,7 +64,7 @@ public class JdbcLocationRepository implements LocationRepository {
             }
             return list;
         }catch(SQLException e){
-            throw new DataAccessResourceFailureException("Failed to retrieve cities", e);
+            throw new DataAccessException("Failed to retrieve cities", e);
         }
 
     }
