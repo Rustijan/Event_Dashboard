@@ -13,7 +13,7 @@ public class Registration {
     private String participantName;
     private String participantEmail;
     private String eventTitle;
-    private LocalDateTime sessionStartTime;
+    private LocalDateTime sessionStartsAt;
 
     public Registration() {}
 
@@ -21,7 +21,7 @@ public class Registration {
                         LocalDateTime registeredAt, Long sessionId,
                         Long participantId, String participantName,
                         String participantEmail, String eventTitle,
-                        LocalDateTime sessionStartTime) {
+                        LocalDateTime sessionStartsAt) {
         this.id = id;
         this.status = status;
         this.registeredAt = registeredAt;
@@ -30,7 +30,7 @@ public class Registration {
         this.participantName = participantName;
         this.participantEmail = participantEmail;
         this.eventTitle = eventTitle;
-        this.sessionStartTime = sessionStartTime;
+        this.sessionStartsAt = sessionStartsAt;
     }
     public Registration(
             Long id,
@@ -39,13 +39,13 @@ public class Registration {
             String participantName,
             String participantEmail,
             String eventTitle,
-            LocalDateTime sessionStartTime,
+            LocalDateTime sessionStartsAt,
             RegistrationStatus status,
             LocalDateTime registeredAt) {
 
         this(id, status, registeredAt, sessionId, participantId,
                 participantName, participantEmail, eventTitle,
-                sessionStartTime);
+                sessionStartsAt);
     }
 
     public Long getId() {
@@ -112,19 +112,19 @@ public class Registration {
         this.eventTitle = eventTitle;
     }
 
-    public LocalDateTime getSessionStartTime() {
-        return sessionStartTime;
+    public LocalDateTime getSessionStartsAt() {
+        return sessionStartsAt;
     }
 
-    public void setSessionStartTime(LocalDateTime sessionStartTime) {
-        this.sessionStartTime = sessionStartTime;
+    public void setSessionStartsAt(LocalDateTime sessionStartsAt) {
+        this.sessionStartsAt = sessionStartsAt;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, status, registeredAt, sessionId,
                 participantId, participantName, participantEmail,
-                eventTitle, sessionStartTime);
+                eventTitle, sessionStartsAt);
     }
 
     @Override
@@ -142,7 +142,7 @@ public class Registration {
                 && Objects.equals(participantName, other.participantName)
                 && Objects.equals(participantEmail, other.participantEmail)
                 && Objects.equals(eventTitle, other.eventTitle)
-                && Objects.equals(sessionStartTime, other.sessionStartTime);
+                && Objects.equals(sessionStartsAt, other.sessionStartsAt);
     }
 
     @Override
@@ -155,6 +155,6 @@ public class Registration {
                 + ", participantName=" + participantName
                 + ", participantEmail=" + participantEmail
                 + ", eventTitle=" + eventTitle
-                + ", sessionStartTime=" + sessionStartTime + "]";
+                + ", sessionStartsAt=" + sessionStartsAt + "]";
     }
 }

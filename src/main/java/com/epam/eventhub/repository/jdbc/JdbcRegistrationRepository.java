@@ -28,7 +28,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
                    u.full_name AS participant_name,
                    u.email AS participant_email,
                    e.title AS event_title,
-                   s.starts_at AS session_start_time
+                   s.starts_at AS session_starts_at
             FROM registrations AS r
             JOIN users AS u ON r.participant_id = u.id
             JOIN event_sessions AS s ON r.session_id = s.id
@@ -47,7 +47,7 @@ public class JdbcRegistrationRepository implements RegistrationRepository {
                 rs.getString("participant_name"),
                 rs.getString("participant_email"),
                 rs.getString("event_title"),
-                rs.getTimestamp("session_start_time").toLocalDateTime()
+                rs.getTimestamp("session_starts_at").toLocalDateTime()
         );
     }
 
