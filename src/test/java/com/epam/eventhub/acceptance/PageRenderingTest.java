@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -62,6 +63,34 @@ class PageRenderingTest extends EventHubIntegrationTestSupport {
         mockMvc.perform(get("/organizer/sessions/" + sessionId + "/participants").session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(PARTICIPANT_EMAIL)));
+    }
+
+    @Test
+    void navigationShowsTheSignedInUserOnEveryPage() throws Exception {
+        mockMvc.perform(get("/events"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Sign in")))
+                .andExpect(content().string(containsString("Create account")));
+
+        MockHttpSession participant = login(PARTICIPANT_EMAIL, DEMO_PASSWORD);
+        String participantName = jdbc.queryForObject(
+                "SELECT full_name FROM users WHERE email = ?", String.class, PARTICIPANT_EMAIL);
+        for (String page : new String[]{"/events", "/profile/registrations"}) {
+            mockMvc.perform(get(page).session(participant))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(participantName)))
+                    .andExpect(content().string(containsString("My registrations")))
+                    .andExpect(content().string(not(containsString("Sign in"))))
+                    .andExpect(content().string(not(containsString("Create account"))));
+        }
+
+        MockHttpSession organizer = login(ORGANIZER_EMAIL, DEMO_PASSWORD);
+        for (String page : new String[]{"/events", "/organizer/events"}) {
+            mockMvc.perform(get(page).session(organizer))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Organizer dashboard")))
+                    .andExpect(content().string(not(containsString("Sign in"))));
+        }
     }
 
     private long publishedSessionId() {
