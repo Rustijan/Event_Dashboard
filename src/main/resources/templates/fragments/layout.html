@@ -10,28 +10,53 @@
 <body>
 <header th:fragment="header" class="site-header">
     <nav class="nav container">
-        <a class="brand" th:href="@{/events}">EventHub</a>
+        <a class="brand" th:href="@{/events}">
+            <span class="brand-mark" aria-hidden="true">E</span>
+            <span>Event<span class="brand-accent">Hub</span></span>
+        </a>
         <div class="nav-links">
-            <a th:href="@{/events}">Events</a>
+            <a class="nav-link" th:href="@{/events}">Events</a>
             <a th:if="${currentUser != null and currentUser.role.name() == 'PARTICIPANT'}"
-               th:href="@{/profile/registrations}">My registrations</a>
+               class="nav-link" th:href="@{/profile/registrations}">My registrations</a>
             <a th:if="${currentUser != null and currentUser.role.name() == 'ORGANIZER'}"
-               th:href="@{/organizer/events}">Organizer dashboard</a>
-            <a th:if="${currentUser == null}" th:href="@{/login}">Sign in</a>
+               class="nav-link" th:href="@{/organizer/events}">Organizer dashboard</a>
+            <a th:if="${currentUser == null}" class="nav-link" th:href="@{/login}">Sign in</a>
             <a th:if="${currentUser == null}" class="button small" th:href="@{/register}">Create account</a>
-            <span th:if="${currentUser != null}" class="user-name" th:text="${currentUser.fullName}">User</span>
+            <div th:if="${currentUser != null}" class="user-chip">
+                <span class="avatar" aria-hidden="true"
+                      th:text="${#strings.isEmpty(currentUser.fullName) ? '?' : #strings.toUpperCase(#strings.substring(currentUser.fullName, 0, 1))}">U</span>
+                <span class="user-info">
+                    <span class="user-name" th:text="${currentUser.fullName}">User</span>
+                    <span class="user-role" th:text="${#strings.capitalize(#strings.toLowerCase(currentUser.role.name()))}">Role</span>
+                </span>
+            </div>
             <form th:if="${currentUser != null}" th:action="@{/logout}" method="post">
-                <button class="link-button" type="submit">Sign out</button>
+                <button class="link-button sign-out" type="submit">Sign out</button>
             </form>
         </div>
     </nav>
+    <div class="category-bar" th:if="${topCategories != null and !topCategories.isEmpty()}">
+        <div class="container category-scroll" role="navigation" aria-label="Categories">
+            <a th:each="item, stat : ${topCategories}"
+               th:href="${item.id != null} ? @{/events(categoryId=${item.id})} : @{/events}"
+               th:classappend="${criteria != null and criteria.categoryId != null and criteria.categoryId == item.id} ? 'active'"
+               class="category-link"
+               th:text="${item.name}">Category</a>
+        </div>
+    </div>
 </header>
 <div th:fragment="messages" class="container messages">
     <div class="alert success" th:if="${message}" th:text="${message}"></div>
     <div class="alert error" th:if="${error}" th:text="${error}"></div>
 </div>
 <footer th:fragment="footer" class="site-footer">
-    <div class="container">EventHub · Java Fundamentals Final Project</div>
+    <div class="container footer-inner">
+        <div>
+            <span class="brand footer-brand"><span class="brand-mark" aria-hidden="true">E</span><span>Event<span class="brand-accent">Hub</span></span></span>
+            <p class="footer-note">Discover, organise and attend events.</p>
+        </div>
+        <div class="footer-note">EventHub · Java Fundamentals Final Project</div>
+    </div>
 </footer>
 </body>
 </html>

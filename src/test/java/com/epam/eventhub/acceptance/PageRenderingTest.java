@@ -66,6 +66,35 @@ class PageRenderingTest extends EventHubIntegrationTestSupport {
     }
 
     @Test
+    void categoryBarListsTheTopCategoriesAndLinksExistingOnes() throws Exception {
+        jdbc.update("INSERT INTO categories (name) VALUES ('Conferences')");
+        Long conferencesId = jdbc.queryForObject(
+                "SELECT id FROM categories WHERE name = 'Conferences'", Long.class);
+
+        String html = mockMvc.perform(get("/events"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int last = -1;
+        for (String name : new String[]{"Conferences", "Exhibitions", "Forums", "Offline",
+                "Online", "Blog", "Catering", "Venue Directory"}) {
+            int position = html.indexOf(">" + name + "</a>");
+            org.junit.jupiter.api.Assertions.assertTrue(position > last, name + " missing or out of order");
+            last = position;
+        }
+
+        mockMvc.perform(get("/events").param("categoryId", conferencesId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/events?categoryId=" + conferencesId + "\"")))
+                .andExpect(content().string(containsString("category-link active\">Conferences</a>")))
+                .andExpect(content().string(not(containsString("category-link active\">Forums</a>"))));
+
+        MockHttpSession participant = login(PARTICIPANT_EMAIL, DEMO_PASSWORD);
+        mockMvc.perform(get("/profile/registrations").session(participant))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Venue Directory")));
+    }
+
+    @Test
     void navigationShowsTheSignedInUserOnEveryPage() throws Exception {
         mockMvc.perform(get("/events"))
                 .andExpect(status().isOk())
