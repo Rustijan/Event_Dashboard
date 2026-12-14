@@ -23,20 +23,40 @@ On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
 ## Database setup
 
-Run the following command once as a PostgreSQL administrator:
+Create the database and its user once, as a PostgreSQL administrator:
 
 ```bash
 psql -U postgres -f database/create-database.sql
 ```
 
-Then deploy the provided schema and demonstration data as the application user:
+That is the only manual step. The schema and demo data are managed by
+[Flyway](https://documentation.red-gate.com/flyway): when the application starts it applies any
+migration from `src/main/resources/db` that the database has not seen yet, and records it in the
+`flyway_schema_history` table.
 
-```bash
-psql -U eventhub_user -d eventhub -f database/schema.sql
-psql -U eventhub_user -d eventhub -f database/data.sql
+| Folder | Contents |
+| --- | --- |
+| `db/migration` | Schema and reference data. Always applied. |
+| `db/demo` | Demo users, events and sessions. Leave out with `FLYWAY_LOCATIONS=classpath:db/migration`. |
+
+To change the database, add a new file such as `db/migration/V4__add_waitlist.sql`. Never edit a
+migration that has already been applied: Flyway checks their checksums and will refuse to start.
+
+A database created earlier with the old `schema.sql`/`data.sql` scripts is detected and marked as
+version 3 (`spring.flyway.baseline-version`), so its data is kept.
+
+To start over with a clean demo database:
+
+```sql
+-- connected to the eventhub database as eventhub_user
+DROP SCHEMA public CASCADE;
+CREATE SCHEMA public;
 ```
 
-The local learning credentials are:
+then start the application again. Demo session dates are relative to the moment the demo
+migration runs, so they start in the future.
+
+Connection settings (defaults shown):
 
 ```text
 DB_URL=jdbc:postgresql://localhost:5432/eventhub
@@ -50,8 +70,6 @@ The demonstration accounts use password `Password123!`:
 | --- | --- |
 | Organizer | `organizer@eventhub.local` |
 | Participant | `participant@eventhub.local` |
-
-Dates in `data.sql` are relative to the moment when the script is run, so the demonstration sessions remain in the future. Running `schema.sql` again removes existing EventHub data; run `data.sql` afterward to restore the demonstration set.
 
 ## Build and run
 

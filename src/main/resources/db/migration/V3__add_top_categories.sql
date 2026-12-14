@@ -1,7 +1,5 @@
--- Adds the categories shown in the top category bar.
--- Safe to run more than once: a category that already exists is skipped.
--- Run after schema.sql and data.sql, for example:
---   psql -U eventhub_user -d eventhub -f database/add-top-categories.sql
+-- V3: categories shown in the top category bar.
+-- Skips any category that already exists (for example, one created by hand).
 
 INSERT INTO categories (name)
 SELECT v.name
