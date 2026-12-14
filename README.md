@@ -71,15 +71,45 @@ The demonstration accounts use password `Password123!`:
 | Organizer | `organizer@eventhub.local` |
 | Participant | `participant@eventhub.local` |
 
-## Build and run
+## Run with Docker (quickest)
+
+Needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/); no JDK or PostgreSQL install.
+
+```bash
+docker compose up --build
+```
+
+Open [http://localhost:8080/events](http://localhost:8080/events) and sign in with a demo account above.
+Compose starts PostgreSQL 18 first, waits until it is healthy, then starts the app; Flyway
+creates the tables and demo data on the first start.
+
+| Command | What it does |
+| --- | --- |
+| `docker compose up --build -d` | Start in the background |
+| `docker compose logs -f app` | Follow the application log |
+| `docker compose down` | Stop (data is kept in the `eventhub-db` volume) |
+| `docker compose down -v` | Stop and delete the data, for a fresh demo next time |
+
+Inside Docker the database is reachable from your machine on port **5433** (so it does not clash
+with a local PostgreSQL on 5432). Ports and credentials can be changed with the variables
+`APP_PORT`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, or in a `.env` file.
+
+The image is built in two stages (JDK to build, JRE to run), runs as a non-root user, and
+splits the jar into layers so a code change only rebuilds the small application layer.
+
+## Build and run without Docker
+
+Requires JDK 25 and a local PostgreSQL set up as in [Database setup](#database-setup).
 
 ```bash
 ./mvnw test
 ./mvnw spring-boot:run
 ```
 
-The test suite uses an H2 in-memory database and does not require the local PostgreSQL server. Its test records mirror the supplied demonstration dataset, and all session dates are calculated relative to the current test run.
+On Windows, use `.\mvnw.cmd` instead of `./mvnw`.
+
+The test suite uses an H2 in-memory database and does not require PostgreSQL or Docker.
 
 Open [http://localhost:8080/events](http://localhost:8080/events).
 
-Do not commit real deployment passwords. The supplied password is only for a local learning environment.
+Do not commit real deployment passwords. The supplied passwords are only for local development.
