@@ -1,0 +1,44 @@
+# Starts EventHub and its PostgreSQL database:   docker compose up --build
+# Then open http://localhost:8080   (stop with Ctrl+C, or docker compose down)
+#
+# The values below are local development defaults. Override any of them with
+# environment variables or a .env file next to this file (it is git-ignored).
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: eventhub
+      POSTGRES_USER: ${DB_USERNAME:-eventhub_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-eventhub_password}
+    volumes:
+      # Data survives restarts. "docker compose down -v" wipes it for a fresh demo.
+      - eventhub-db:/var/lib/postgresql
+    ports:
+      # 5433 on your machine, so it does not clash with a locally installed PostgreSQL on 5432.
+      - "${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    image: eventhub:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/eventhub
+      DB_USERNAME: ${DB_USERNAME:-eventhub_user}
+      DB_PASSWORD: ${DB_PASSWORD:-eventhub_password}
+      # Set to classpath:db/migration to start without demo users and events.
+      FLYWAY_LOCATIONS: ${FLYWAY_LOCATIONS:-classpath:db/migration,classpath:db/demo}
+      SPRING_THYMELEAF_CACHE: "true"
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  eventhub-db:

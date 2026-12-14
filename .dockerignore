@@ -1,0 +1,10 @@
+# Keep the build context small: only pom.xml, the wrapper and src are needed.
+target/
+logs/
+.git/
+.idea/
+.vscode/
+*.iml
+.env
+database/
+Task_*.md
