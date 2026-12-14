@@ -1,9 +1,6 @@
-DROP TABLE IF EXISTS registrations;
-DROP TABLE IF EXISTS event_sessions;
-DROP TABLE IF EXISTS events;
-DROP TABLE IF EXISTS locations;
-DROP TABLE IF EXISTS categories;
-DROP TABLE IF EXISTS users;
+-- V1: initial EventHub schema.
+-- Flyway runs each migration once and records it in flyway_schema_history.
+-- Never edit a migration that has been applied; add a new V<n>__*.sql instead.
 
 CREATE TABLE users (
     id            BIGSERIAL PRIMARY KEY,

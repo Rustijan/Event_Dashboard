@@ -5,3 +5,6 @@ target/
 .env
 application-local.properties
 *.log
+
+# Application logs
+logs/
