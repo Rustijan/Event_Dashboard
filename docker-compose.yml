@@ -35,7 +35,6 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-eventhub_password}
       # Set to classpath:db/migration to start without demo users and events.
       FLYWAY_LOCATIONS: ${FLYWAY_LOCATIONS:-classpath:db/migration,classpath:db/demo}
-      SPRING_THYMELEAF_CACHE: "true"
     ports:
       - "${APP_PORT:-8080}:8080"
     restart: unless-stopped

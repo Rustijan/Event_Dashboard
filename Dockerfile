@@ -34,4 +34,6 @@ COPY --from=build /workspace/extracted/application/ ./
 USER eventhub
 EXPOSE 8080
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+# Templates never change inside the image, so cache them.
+ENV SPRING_THYMELEAF_CACHE=true
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
